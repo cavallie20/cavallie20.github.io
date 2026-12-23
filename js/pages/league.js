@@ -216,7 +216,7 @@ export async function rivalry(app, a, b) {
       { k: "sb", label: esc(N(b)), n: 1, fmt: (g) => (g.sb > g.sa ? `<b>${f1(g.sb)}</b>` : f1(g.sb)) },
       { k: "m", label: "Margin", n: 1, val: (g) => g.sa - g.sb, fmt: (g) => sgn(g.sa - g.sb) },
     ], games, { sort: "y", dir: -1 }))}
-    ${card("Trades between them", trades.length ? trades.map((t) => `<p><b>${ylink(t.y)} wk ${t.w}</b>: ${mlink(t.a)} got ${t.a_got.map((x) => plink(x.pid, pn(x.pid))).join(", ")} (${f0(t.a_pts)} pts); ${mlink(t.b)} got ${t.b_got.map((x) => plink(x.pid, pn(x.pid))).join(", ")} (${f0(t.b_pts)} pts).${t.winner ? ` <span class="badge">${esc(N(t.winner))} won by ${f0(t.margin)}</span>` : ""}</p>`).join("") : `<p class="muted">No trades. Maybe there's a reason.</p>`)}
+    ${card("Trades between them", trades.length ? trades.map((t) => `<p><b>${ylink(t.y)} wk ${t.w}</b>: ${mlink(t.a)} got ${t.a_got.map((x) => plink(x.pid, pn(x.pid))).join(", ") || "—"} (${f0(t.a_pts)} pts); ${mlink(t.b)} got ${t.b_got.map((x) => plink(x.pid, pn(x.pid))).join(", ") || "—"} (${f0(t.b_pts)} pts).${t.winner ? ` <span class="badge">${esc(N(t.winner))} won by ${f0(t.margin)}</span>` : ""}</p>`).join("") : `<p class="muted">No trades. Maybe there's a reason.</p>`)}
   </div>`;
   const go = () => { const x = document.getElementById("ra").value, y = document.getElementById("rb").value; if (x !== y) location.hash = `#/rivalry/${x}/${y}`; };
   document.getElementById("ra").onchange = go;

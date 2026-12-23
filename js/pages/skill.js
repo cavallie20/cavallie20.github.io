@@ -299,10 +299,10 @@ export async function trades(app) {
   const pair = {};
   T.forEach((t) => { const k = [t.a, t.b].sort().join("|"); pair[k] = (pair[k] || 0) + 1; });
   const maxPair = Math.max(...Object.values(pair));
-  const side = (k, got, pts) => `${mlink(k)} got ${got.map((x) => `${plink(x.pid, pn(x.pid))} <span class="muted small">${f0(x.pts)}</span>`).join(", ")} <span class="muted">→ ${f0(pts)}</span>`;
+  const side = (k, got, pts) => `${mlink(k)} got ${got.length ? got.map((x) => `${plink(x.pid, pn(x.pid))} <span class="muted small">${f0(x.pts)}</span>`).join(", ") : `<span class="muted">nothing on record</span>`} <span class="muted">→ ${f0(pts)}</span>`;
   const fleece = [...T].sort((a, b) => b.margin - a.margin)[0];
   app.innerHTML = `
-  <div class="page-head"><div><h1>Trades</h1><p>Each side is credited with the <b>starter points</b> the players they received scored for them after the trade, for the rest of that season (including playoffs). Bench points don't count.</p></div></div>
+  <div class="page-head"><div><h1>Trades</h1><p>Each side is credited with the <b>starter points</b> the players they received scored for them after the trade, for the rest of that season (including playoffs). Bench points don't count.</p><p class="muted small">ESPN only shares trade details with the teams involved, so trades marked <span class="badge" title="Reconstructed from weekly rosters">≈</span> were rebuilt from week-to-week rosters. They're close, but a player flipped and flipped back within one week won't show, and the occasional return piece is missing.</p></div></div>
   ${tiles([
     { lab: "Trades", val: T.length, det: `${lg.years[0]}–${lg.years.at(-1)}` },
     { lab: "Busiest trader", val: esc([...lg.career].sort((a, b) => b.trades - a.trades)[0].name), det: `${[...lg.career].sort((a, b) => b.trades - a.trades)[0].trades} trades` },
@@ -321,10 +321,10 @@ export async function trades(app) {
     }).join("")}</tr>`).join("")}</tbody></table></div>`, "Number of trades between each pair.")}
   </div>
   ${card("Trade ledger", table([
-    { k: "y", label: "When", fmt: (t) => `${ylink(t.y)} wk ${t.w}`, val: (t) => t.y * 100 + t.w },
+    { k: "y", label: "When", fmt: (t) => `${ylink(t.y)} wk ${t.w}${t.inferred ? ` <span class="badge" title="Reconstructed from weekly rosters">≈</span>` : ""}`, val: (t) => t.y * 100 + t.w },
     { k: "a", label: "Side A", fmt: (t) => side(t.a, t.a_got, t.a_pts), cls: "wrap", nosort: 1 },
     { k: "b", label: "Side B", fmt: (t) => side(t.b, t.b_got, t.b_pts), cls: "wrap", nosort: 1 },
-    { k: "margin", label: "Verdict", n: 1, fmt: (t) => (t.winner ? `${mlink(t.winner)} by ${f0(t.margin)}` : "even") },
+    { k: "margin", label: "Verdict", n: 1, fmt: (t) => (t.partial ? `<span class="muted">incomplete</span>` : t.winner ? `${mlink(t.winner)} by ${f0(t.margin)}` : "even") },
   ], T, { sort: "y", limit: 25 }))}`;
   chart("tnet", {
     grid: grid({ right: 50 }),

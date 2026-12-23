@@ -150,7 +150,7 @@ export async function season(app, yStr, wStr) {
     ], s.adds, { sort: "pts", limit: 10 }))}
     ${card("Trades", s.trades.length ? table([
       { k: "w", label: "Wk", n: 1 },
-      { k: "a", label: "Deal", cls: "wrap", nosort: 1, fmt: (t) => `${mlink(t.a)}: ${t.a_got.map((x) => plink(x.pid, pn(x.pid))).join(", ")} (${f0(t.a_pts)})<br>${mlink(t.b)}: ${t.b_got.map((x) => plink(x.pid, pn(x.pid))).join(", ")} (${f0(t.b_pts)})` },
+      { k: "a", label: "Deal", cls: "wrap", nosort: 1, fmt: (t) => `${mlink(t.a)}: ${t.a_got.map((x) => plink(x.pid, pn(x.pid))).join(", ") || "—"} (${f0(t.a_pts)})<br>${mlink(t.b)}: ${t.b_got.map((x) => plink(x.pid, pn(x.pid))).join(", ") || "—"} (${f0(t.b_pts)})` },
       { k: "margin", label: "Won by", n: 1, fmt: (t) => (t.winner ? `${mlink(t.winner)} +${f0(t.margin)}` : "even") },
     ], s.trades, { sort: "w", dir: 1, limit: 10 }) : `<p class="muted">No trades this year.</p>`)}
     ${card("Draft: best value", table([
@@ -299,8 +299,8 @@ export async function manager(app, key) {
     ${card("Trades", d.trades.length ? table([
       { k: "y", label: "When", fmt: (t) => `${ylink(t.y)} wk ${t.w}`, val: (t) => t.y * 100 + t.w },
       { k: "who", label: "With", fmt: (t) => mlink(t.a === key ? t.b : t.a), nosort: 1 },
-      { k: "got", label: "Got", cls: "wrap small", nosort: 1, fmt: (t) => (t.a === key ? t.a_got : t.b_got).map((x) => plink(x.pid, pn(x.pid))).join(", ") },
-      { k: "gave", label: "Gave", cls: "wrap small", nosort: 1, fmt: (t) => (t.a === key ? t.b_got : t.a_got).map((x) => plink(x.pid, pn(x.pid))).join(", ") },
+      { k: "got", label: "Got", cls: "wrap small", nosort: 1, fmt: (t) => (t.a === key ? t.a_got : t.b_got).map((x) => plink(x.pid, pn(x.pid))).join(", ") || "—" },
+      { k: "gave", label: "Gave", cls: "wrap small", nosort: 1, fmt: (t) => (t.a === key ? t.b_got : t.a_got).map((x) => plink(x.pid, pn(x.pid))).join(", ") || "—" },
       { k: "net", label: "Net", n: 1, val: (t) => (t.a === key ? t.a_pts - t.b_pts : t.b_pts - t.a_pts), fmt: (t) => sgn(t.a === key ? t.a_pts - t.b_pts : t.b_pts - t.a_pts, 0) },
     ], d.trades, { sort: "y", limit: 10 }) : `<p class="muted">Never traded. Commitment issues.</p>`)}
     ${card("Gut calls", `${tiles([

@@ -44,6 +44,78 @@ for f in sorted(RAW.glob("*.json")):
     seasons[int(f.stem)] = json.loads(f.read_text())
 YEARS = sorted(seasons)
 
+
+def infer_trades(d):
+    """ESPN only returns trade details (items) to the teams involved; for everyone else a past
+    season has just an empty TRADE_UPHOLD. Rebuild those trades from weekly rosters: replay every
+    known add/drop/trade, and any player who shows up on a team that the record says doesn't own
+    him moved there by trade. Moves between the same two teams in the same week form one trade."""
+    tx = sorted(d["transactions"], key=lambda t: t["date"] or 0)
+    by_week = defaultdict(list)
+    for t in tx:
+        by_week[t["week"] or 0].append(t)
+    rosters = defaultdict(list)  # week -> [(team_id, pid)]
+    for m in d["matchups"]:
+        for s in (m["home"], m["away"]):
+            rosters[m["week"]] += [(s["team_id"], p["id"]) for p in s["lineup"]]
+    pname = {p["id"]: p["name"] for m in d["matchups"] for s in (m["home"], m["away"]) for p in s["lineup"]}
+
+    owner = {}
+    moves = defaultdict(list)  # (week, frozenset(teams)) -> items
+
+    def apply(t, w):
+        if t["type"] not in ("WAIVER", "FREEAGENT", "TRADE_ACCEPT"):
+            return
+        for i in t["items"]:
+            pid = i["player_id"]
+            if i["type"] == "DROP":
+                # a team dropping a player we thought was elsewhere got him by trade first
+                if owner.get(pid) and owner[pid] != i["from"] and i["from"]:
+                    moves[(w, frozenset((owner[pid], i["from"])))].append(
+                        {"type": "TRADE", "player_id": pid, "player": i["player"], "from": owner[pid], "to": i["from"]})
+                owner[pid] = None
+            elif i["type"] in ("ADD", "TRADE"):
+                owner[pid] = i["to"]
+
+    for w in range(0, max(rosters, default=0) + 1):
+        pre = dict(owner)
+        for t in by_week.get(w, []):
+            apply(t, w)
+        for tid, pid in rosters.get(w, []):
+            if tid in (pre.get(pid), owner.get(pid)):
+                continue
+            frm = owner.get(pid) or pre.get(pid)
+            if frm:
+                moves[(w, frozenset((frm, tid)))].append(
+                    {"type": "TRADE", "player_id": pid, "player": pname[pid], "from": frm, "to": tid})
+            owner[pid] = tid
+
+    # a drop-revealed side and a roster-revealed side can land a week apart: merge one-way
+    # groups with an opposite one-way group between the same teams in the next week
+    for (w, pair) in sorted(moves, key=lambda k: k[0]):
+        items = moves.get((w, pair))
+        nxt = moves.get((w + 1, pair))
+        if not items or not nxt:
+            continue
+        dirs = lambda its: {(i["from"], i["to"]) for i in its}
+        if len(dirs(items)) == 1 and len(dirs(nxt)) == 1 and dirs(items) != dirs(nxt):
+            items += moves.pop((w + 1, pair))
+
+    # ESPN's own (empty) trade records give the processing date
+    stubs = [t for t in tx if t["type"].startswith("TRADE") and not t["items"]]
+    out = []
+    for (w, pair), items in sorted(moves.items(), key=lambda kv: kv[0][0]):
+        near = [t for t in stubs if w - 1 <= (t["week"] or 0) <= w] or \
+               [t for t in tx if (t["week"] or 0) in (w - 1, w)]
+        out.append({"id": f"inferred-{w}-{'-'.join(map(str, sorted(pair)))}", "type": "TRADE_ACCEPT",
+                    "week": w, "date": max((t["date"] or 0) for t in near) if near else None,
+                    "team_id": None, "bid": 0, "inferred": True, "items": items})
+    return out
+
+
+for d in seasons.values():
+    d["transactions"] = sorted(d["transactions"] + infer_trades(d), key=lambda t: t["date"] or 0)
+
 mgr_of = {}  # (year, team_id) -> manager key
 team_name = {}  # (year, key) -> team name
 names = {}
@@ -317,6 +389,8 @@ for y, d in seasons.items():
             for i in t["items"]:
                 if i["type"] == "TRADE":
                     sides[M(y, i["to"])].append(i["player_id"])
+                    if t.get("inferred"):
+                        sides.setdefault(M(y, i["from"]), [])  # return side may be unseen
             if len(sides) != 2:
                 continue
             (ka, pa), (kb, pb) = sides.items()
@@ -330,9 +404,12 @@ for y, d in seasons.items():
                 return tot, det
             va, da = val(ka, pa)
             vb, db = val(kb, pb)
+            partial = not pa or not pb  # reconstructed trade whose return side wasn't seen: no verdict
             TRADES.append({"y": y, "w": wk, "date": t["date"], "a": ka, "b": kb, "a_got": da, "b_got": db,
-                           "a_pts": r1(va), "b_pts": r1(vb), "margin": r1(abs(va - vb)),
-                           "winner": ka if va > vb else kb if vb > va else None})
+                           "a_pts": r1(va), "b_pts": r1(vb), "margin": 0 if partial else r1(abs(va - vb)),
+                           "winner": None if partial else ka if va > vb else kb if vb > va else None,
+                           **({"inferred": True} if t.get("inferred") else {}),
+                           **({"partial": True} if partial else {})})
 
 for row in ADDS:
     prev = [x for x in DROPS if x["y"] == row["y"] and x["pid"] == row["pid"] and x["key"] != row["key"] and x["w"] <= row["w"]]
@@ -344,7 +421,7 @@ for (y, k), r in SEASON_ROWS.items():
     r["add_pts"] = r1(sum(a["pts"] for a in ADDS if a["y"] == y and a["key"] == k))
     r["trades"] = sum(1 for t in TRADES if t["y"] == y and k in (t["a"], t["b"]))
     r["trade_net"] = r1(sum((t["a_pts"] - t["b_pts"]) if t["a"] == k else (t["b_pts"] - t["a_pts"])
-                          for t in TRADES if t["y"] == y and k in (t["a"], t["b"])))
+                          for t in TRADES if t["y"] == y and k in (t["a"], t["b"]) and not t.get("partial")))
 
 # --------------------------------------------------------------------------- draft value
 
