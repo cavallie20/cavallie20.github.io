@@ -1,0 +1,62 @@
+{
+ "_comment": "Maps hashed ESPN owner ids (see fetch_season.owner_hash) to a manager. Several ids may share a key (merged accounts).",
+ "owners": {
+  "o_65b3a89dd653": {
+   "key": "dylan",
+   "name": "Dylan"
+  },
+  "o_394037fd6b36": {
+   "key": "timmy",
+   "name": "Timmy"
+  },
+  "o_f31a08ffb657": {
+   "key": "brandon",
+   "name": "Brandon"
+  },
+  "o_48e20b32783b": {
+   "key": "matteo",
+   "name": "Matteo"
+  },
+  "o_9965738ad03c": {
+   "key": "nick",
+   "name": "Nick"
+  },
+  "o_2c07dfef769b": {
+   "key": "chris",
+   "name": "Chris"
+  },
+  "o_eb52dc86fafd": {
+   "key": "emilio",
+   "name": "Emilio"
+  },
+  "o_7b1b6fb03b7c": {
+   "key": "marcus",
+   "name": "Marcus"
+  },
+  "o_ef0ee55016fb": {
+   "key": "andrew",
+   "name": "Andrew"
+  },
+  "o_3bdbcae93991": {
+   "key": "jeremy",
+   "name": "Jeremy"
+  },
+  "o_7cf56159be3f": {
+   "key": "tyler",
+   "name": "Tyler"
+  },
+  "o_dc0ed13a17bf": {
+   "key": "jordan",
+   "name": "Jordan"
+  },
+  "o_344b74a0f35c": {
+   "key": "tyler",
+   "name": "Tyler"
+  }
+ },
+ "notes": {
+  "2023": {
+   "jordan": "consulted by Gabe"
+  }
+ }
+}

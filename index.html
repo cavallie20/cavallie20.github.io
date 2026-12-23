@@ -1,1 +1,43 @@
-"hello"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balls of Fire</title>
+<meta name="description" content="Balls of Fire fantasy football league: all-time stats, records, rivalries and receipts since 2019.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark";</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/">🔥 <span>Balls of Fire</span></a>
+  <button class="menu-btn" aria-label="Menu" aria-expanded="false">☰</button>
+  <nav class="nav" aria-label="Main">
+    <a href="#/standings">Standings</a>
+    <a href="#/seasons">Seasons</a>
+    <a href="#/managers">Managers</a>
+    <a href="#/h2h">Head-to-Head</a>
+    <a href="#/luck">Luck</a>
+    <a href="#/records">Records</a>
+    <a href="#/bench">Bench</a>
+    <a href="#/draft">Draft</a>
+    <a href="#/waivers">Waivers</a>
+    <a href="#/trades">Trades</a>
+    <a href="#/players">Players</a>
+  </nav>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search players, managers…" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+    <button id="theme" class="icon-btn" aria-label="Toggle light/dark">◐</button>
+  </div>
+</header>
+<main id="app" tabindex="-1"><p class="loading">Loading…</p></main>
+<footer class="foot">Data from ESPN via espn-api · stats tied to managers, not team names · <span id="built"></span></footer>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
